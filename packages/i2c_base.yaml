@@ -1,0 +1,9 @@
+
+i2c:
+  id: i2c_bus
+  sda: ${sda_pin}
+  scl: ${scl_pin}
+  frequency: ${i2c_freq}
+
+defaults:
+  i2c_freq: 400kHz

@@ -1,0 +1,7 @@
+
+logger:         # Logger configuration, allows you to see debug messages in the logs. Comment out in production to save resources.
+  level: ${logger_level}
+  hardware_uart: UART0
+
+defaults:
+  level: INFO

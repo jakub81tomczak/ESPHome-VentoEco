@@ -1,0 +1,128 @@
+packages:
+  - !include ../packages/wifi_base.yaml
+  - !include ../packages/api_base.yaml
+  - !include { file: ../packages/wifi_strength_sensor.yaml, vars: { update_interval: 15s } }
+  - !include ../packages/wifi_strength_sensor_img.yaml
+  - !include { file: ../packages/logger_base.yaml, vars: { logger_level: INFO } }
+  - !include { file: ../packages/i2c_base.yaml, vars: { sda_pin: GPIO4, scl_pin: GPIO5 } }
+  - !include { file: resources.yaml }
+  - !include { file: scripts.yaml }
+
+esphome:
+  name: reku-prototype
+  friendly_name: Blauberg vento-eco driver
+  project:
+    name: "jtomczak.vento-eco-driver"
+    version: "1.1.0"
+  includes:
+    - ../packages/wifi_strength_sensor.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: 'id(pwm_ready) = true;'
+      - script.execute: update_pwm
+
+esp8266:
+  board: nodemcuv2
+  restore_from_flash: true
+
+preferences:
+  flash_write_interval: 60s
+    
+wifi:
+  reboot_timeout: 10min
+  # Skip mDNS (.local) resolution for OTA/logs; VLAN separation blocks mDNS. Use static IP directly so that OTA/logs works across VLANs.
+  use_address: 192.168.1.150
+
+#
+# HARDWARE DEFINITION AND CONFIGURATION
+#
+
+binary_sensor:
+  
+  # Short press changes mode; holding for 3 seconds toggles power
+  - platform: gpio
+    id: button_mode
+    internal: true
+    pin:
+      number: GPIO13
+      mode: INPUT_PULLUP
+      inverted: True
+    filters:
+      - delayed_on_off: 50ms
+    on_click:
+      - min_length: 0ms
+        max_length: 1999ms
+        then:
+          - script.execute: manually_change_mode
+    on_multi_click:
+      - timing:
+          - ON for at least 2s
+        invalid_cooldown: 0ms
+        then:
+          - script.execute: power_toggle
+  
+  # Button to change fan speed
+  - platform: gpio
+    id: button_speed
+    internal: true
+    pin:
+      number: GPIO12
+      mode: INPUT_PULLUP
+      inverted: True
+    filters:
+      - delayed_on_off: 50ms
+    on_press:
+      then:
+        - script.execute: manually_change_speed
+
+# PWM output for fan speed and direction control
+output:
+  - platform: esp8266_pwm
+    pin: GPIO16
+    frequency: 150Hz
+    id: pwm_output
+
+# Pulse meter sensor for measuring square wave feedback from motor to check if it is running correctly
+# Returns pulses per minute (x/60 = frequency). Correct values are between 3000 and 18000
+sensor:
+  - platform: pulse_meter
+    id: fan_failure_sensor
+    pin: GPIO14
+    internal_filter: 100us
+    internal_filter_mode: PULSE
+    timeout: 5s
+    internal: true
+
+# oled i2c display
+display:
+  - platform: ssd1306_i2c
+    id: main_display
+    model: "SSD1306 128x64"
+    update_interval: 1s
+    address: 0x3C
+    lambda: |-
+      renderWifi(it, 110, 0, id(wifi_home));
+      it.print(56, 0, id(font10), TextAlign::TOP_CENTER, "Vento-eco driver");
+      if (id(power_state).state) {
+        it.printf(0, 22, id(font10), "Power: ON");
+        if (id(current_mode).current_option() == "recirculation") {
+          if (id(recirc_cycle) == 1) {
+            it.printf(0, 34, id(font10), "Mode: recirculation <---");
+          } else if (id(recirc_cycle) == 2) {
+            it.printf(0, 34, id(font10), "Mode: recirculation  --->");
+          } else {
+            it.printf(0, 34, id(font10), "Mode: recirculation");
+          }
+        } else {
+          it.printf(0, 34, id(font10), "Mode: %s", id(current_mode).current_option().c_str());
+        }
+        it.printf(0, 46, id(font10), "Fan speed: %d/5", static_cast<int>(id(current_speed).state));
+      } else {
+        it.printf(0, 22, id(font10), "Power: OFF");
+        if (id(fan_failure).current_option() == "failure") {
+          it.printf(0, 34, id(font12), "Fan failure detected!");
+          it.printf(0, 48, id(font10), "Check fan and wiring.");
+        }
+      }
+      

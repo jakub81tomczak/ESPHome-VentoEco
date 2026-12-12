@@ -1,0 +1,39 @@
+# icons for different WiFi signal levels
+image:
+  - 
+    platform: file
+    file: "../icons/wifi-strength-outline.png"
+    id: wifi_0
+    type: binary
+    transparency: chroma_key
+    resize: 16x16
+  - platform: file
+    file: "../icons/wifi-strength-1.png"
+    id: wifi_1
+    type: binary
+    transparency: chroma_key
+    resize: 16x16
+  - platform: file
+    file: "../icons/wifi-strength-2.png"
+    id: wifi_2
+    type: binary
+    transparency: chroma_key
+    resize: 16x16
+  - platform: file
+    file: "../icons/wifi-strength-3.png"
+    id: wifi_3
+    type: binary
+    transparency: chroma_key
+    resize: 16x16
+  - platform: file
+    file: "../icons/wifi-strength-4.png"
+    id: wifi_4
+    type: binary
+    transparency: chroma_key
+    resize: 16x16
+  - platform: file
+    file: "../icons/wifi-strength-off-outline.png"
+    id: no_wifi
+    type: binary
+    transparency: chroma_key
+    resize: 16x16

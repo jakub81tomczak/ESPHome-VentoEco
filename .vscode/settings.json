@@ -1,0 +1,18 @@
+{
+  "terminal.integrated.defaultProfile.linux": "esphome-shell",
+  "terminal.integrated.profiles.linux": {
+    "esphome-shell": {
+      "path": "/bin/bash",
+      "args": ["-c", "source ${ESPHOME_BIN}/activate && exec bash"]
+    }
+// Disable auto-detection of task runners. 
+// VS Code scanning the workspace for npm/gulp/grunt/jake tasks every time a task runs 
+// (a well-documented cause of multi-second "Run Task" delays). 
+  },
+  "npm.autoDetect": "off",
+  "grunt.autoDetect": "off",
+  "jake.autoDetect": "off",
+  "gulp.autoDetect": "off",
+  "task.autoDetect": "off",
+  "files.eol": "\n"
+}

@@ -1,0 +1,28 @@
+{
+    "configurations": [
+        {
+            // Configuration for the LauraDisplay subproject. Separate configurations can be added for other subprojects if needed.
+            "name": "ESPHome",
+            "includePath": [
+                // Only one project subfolder should be included to avoid conflicts
+                "${workspaceFolder}/source/",
+                "${workspaceFolder}/packages",
+                "${env:HOME}/.platformio/packages/framework-arduinoespressif8266/cores/**",
+                "${env:HOME}/.platformio/packages/framework-arduinoespressif8266/libraries/**",
+                "${env:HOME}/.platformio/packages/framework-arduinoespressif8266/tools/sdk/**",
+                // Only one wariant can be included not to cause conflicts
+                // Not including the variant does not cause intelSense issues - 
+                // this files define only pinout names specific to the variant. 
+                // You can still use general GPIO pins without any problem.
+                // "${env:HOME}/.platformio/packages/framework-arduinoespressif8266/variants/nodemcu",
+                "${env:HOME}/.platformio/packages/toolchain-xtensa/include"
+            ],
+            "defines": [],
+            "compilerPath": "${env:HOME}/.platformio/packages/toolchain-xtensa/bin/xtensa-lx106-elf-g++",
+            "cStandard": "gnu17",
+            "cppStandard": "gnu++20",
+            "intelliSenseMode": "linux-gcc-x64"
+        }
+    ],
+    "version": 4
+}

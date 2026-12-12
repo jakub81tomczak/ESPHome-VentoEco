@@ -1,0 +1,13 @@
+#
+# use this file for fonts, images and other resources used in the project
+#
+
+font:
+  - file: "../fonts/ARIAL.TTF"
+    id: font10
+    size: 10
+    glyphs: "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°"
+  - file: "../fonts/ARIAL.TTF"
+    id: font12
+    size: 12
+    glyphs: "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°"

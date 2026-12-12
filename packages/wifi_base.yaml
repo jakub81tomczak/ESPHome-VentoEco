@@ -1,0 +1,12 @@
+wifi:
+  id: wifi_home
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  fast_connect: true
+  power_save_mode: LIGHT
+  min_auth_mode: WPA2
+
+
+ota:                # Over-the-air updates, allows you to update the firmware wirelessly.
+  platform: esphome
+

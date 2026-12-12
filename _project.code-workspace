@@ -1,0 +1,48 @@
+{
+  "folders": [
+    {
+      "name": "Project",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "VsCodeTaskButtons.showCounter": true,
+    "VsCodeTaskButtons.tasks": [
+      {
+        "label": "$(check) Validate",
+        "task": "ESPHome: Validate",
+        "tooltip": "ESPHome: Validate"
+      },
+      {
+        "label": "$(check) Compile",
+        "task": "ESPHome: Compile",
+        "tooltip": "ESPHome: Compile"
+      },
+      {
+        "label": "$(cloud-upload) Upload",
+        "task": "ESPHome: Upload",
+        "tooltip": "ESPHome: Upload"
+      },
+      {
+        "label": "$(play) Run",
+        "task": "ESPHome: Run",
+        "tooltip": "ESPHome: Run"
+      },
+      {
+        "label": "$(trash) Clean",
+        "task": "ESPHome: Clean",
+        "tooltip": "ESPHome: Clean"
+      },
+      {
+        "label": "$(terminal) Logs",
+        "task": "ESPHome: Logs",
+        "tooltip": "ESPHome: Logs"
+      },
+      {
+        "label": "$(terminal) New Terminal",
+        "task": "New Terminal",
+        "tooltip": "Open a new integrated terminal"
+      }
+    ],
+  }
+}

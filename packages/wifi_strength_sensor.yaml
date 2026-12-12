@@ -1,0 +1,11 @@
+# Reports the WiFi signal strength/RSSI in dB
+sensor:
+  - platform: wifi_signal 
+    id: wifi_signal_db
+    name: "WiFi Signal dB"
+    entity_category: "diagnostic"
+    update_interval: ${update_interval}
+
+defaults:
+  update_interval: 1min
+

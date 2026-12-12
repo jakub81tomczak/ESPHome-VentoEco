@@ -1,0 +1,292 @@
+#
+# Put here scrpits used in your project
+#
+
+globals:
+  - id: speed_duty
+    type: float
+    initial_value: '0'
+  - id: pwm_ready
+    type: bool
+    initial_value: 'false'
+  - id: recirc_cycle
+    type: int
+    initial_value: '1'
+
+#
+# ELEMENTS EXPOSED TO HOME ASSISTANT
+#
+
+number:
+
+  # Template number for fan speed control (1-5), expossed to home assistant
+  - platform: template
+    id: current_speed
+    name: "Fan speed"
+    min_value: 1
+    max_value: 5
+    step: 1
+    restore_value: true
+    initial_value: 3
+    optimistic: true
+    unit_of_measurement: ""
+    mode: slider
+    entity_category: config
+    on_value:
+      - script.execute: update_pwm
+
+  # Template number to define single recirculation phase timing (inflow / outflow) in seconds
+  - platform: template
+    id: recirc_period
+    name: "Recirculation cycle period"
+    icon: "mdi:timer"
+    min_value: 15
+    max_value: 120
+    step: 1
+    restore_value: true
+    initial_value: 60
+    optimistic: true
+    mode: box
+    unit_of_measurement: "s"
+    entity_category: config
+
+  # Template number to define break between reciculation phases in seconds
+  - platform: template
+    id: recirc_break
+    name: "Recirculation break between cycles"
+    icon: "mdi:timer-off"
+    min_value: 5
+    max_value: 30
+    step: 1
+    restore_value: true
+    initial_value: 10
+    optimistic: true
+    mode: box
+    unit_of_measurement: "s"
+    entity_category: config
+
+  # Template number to define duty % for speed 1 in inflow mode (outflow duty = 1 - inflow duty)
+  - platform: template
+    id: speed1_duty
+    name: "Speed 1 duty cycle"
+    icon: "mdi:square-wave"
+    min_value: 55
+    max_value: 70
+    step: 1
+    restore_value: true
+    initial_value: 60
+    optimistic: true
+    mode: box
+    unit_of_measurement: "%"
+    entity_category: config
+
+  # Template number to define duty % for speed 5 in inflow mode
+  - platform: template
+    id: speed5_duty
+    name: "Speed 5 duty cycle"
+    icon: "mdi:square-wave"
+    min_value: 80
+    max_value: 90
+    step: 1
+    restore_value: true
+    initial_value: 85
+    optimistic: true
+    mode: box
+    unit_of_measurement: "%"
+    entity_category: config
+
+
+select:
+  
+  # Select for current mode (inflow, outflow, recirculation), exposed to home assistant
+  - platform: template
+    id: current_mode
+    name: "Fan mode"
+    icon: "mdi:swap-horizontal"
+    options: ['inflow', 'outflow', 'recirculation']
+    restore_value: true
+    optimistic: true
+    initial_option: 'recirculation'
+    entity_category: config
+    on_value:
+      - script.execute: update_pwm
+  
+  # Internal fan failure status
+  - platform: template
+    id: fan_failure
+    internal: true
+    icon: "mdi:alert"
+    options: ['ok', 'failure']
+    restore_value: true
+    optimistic: true
+    initial_option: 'ok'
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    name: "Fan failure"
+    icon: "mdi:alert"
+    entity_category: diagnostic
+    lambda: |-
+      return id(fan_failure).current_option();
+    update_interval: 1s
+
+# Switch for power state, exposed to home assistant
+switch:
+  - platform: template
+    name: "Recuperator"
+    icon: "mdi:fan"
+    id: power_state
+    restore_mode: ALWAYS_OFF
+    optimistic: true
+    device_class: switch
+    on_turn_on:
+      - script.execute: clear_fan_error
+      - script.execute: update_pwm
+      - script.execute: check_fan_failure
+    on_turn_off:
+      - script.execute: update_pwm
+      - script.stop: check_fan_failure
+
+
+script:
+  
+  # Script to manually change the mode (inflow -> outflow -> recirculation -> inflow)
+  - id: manually_change_mode
+    mode: single
+    then:
+      - lambda: |-
+          if (id(power_state).state == false) {
+            return;
+          }
+          auto call = id(current_mode).make_call();
+          if (id(current_mode).current_option() == "inflow") {
+            call.set_option("outflow");
+          } else if (id(current_mode).current_option() == "outflow") {
+            call.set_option("recirculation");
+          } else {
+            call.set_option("inflow");
+          }
+          call.perform();
+      - logger.log:
+          level: INFO
+          format: "Current mode changed to %s"
+          args: ['id(current_mode).current_option().c_str()']
+
+  # Script to manually change the fan speed
+  - id: manually_change_speed
+    mode: single
+    then:
+      - lambda: |-
+          if (id(power_state).state == false) {
+            return;
+          }
+          auto call = id(current_speed).make_call();
+          int speed = id(current_speed).state;
+          if (speed < 5) {
+            call.set_value(speed + 1);
+          } else {
+            call.set_value(1);
+          }
+          call.perform();
+      - logger.log:
+          level: INFO
+          format: "Current speed changed to %.0f"
+          args: ['id(current_speed).state']
+
+  # Script to clear fan error
+  - id: clear_fan_error
+    mode: single
+    then:
+      - lambda: |-
+          if (id(fan_failure).current_option() == "failure") {
+            auto call = id(fan_failure).make_call();
+            call.set_option("ok");
+            call.perform();
+          }
+
+  # Script to toggle the power state
+  - id: power_toggle
+    mode: single
+    then:
+      - switch.toggle: power_state
+      - logger.log:
+          level: INFO
+          format: "Power toggled to %s"
+          args: ['id(power_state).state ? "ON" : "OFF"']
+  
+  # Implement PWM duty cycles according to current mode and speed
+  - id: update_pwm
+    mode: single
+    then:
+      - lambda: |-
+          
+          // if PWM is not ready after boot, skip updating
+          if (!id(pwm_ready)) {
+            return;
+          }
+                    
+          // If power is off, set PWM output to low (0) -> n-mos will reverse the output to high and cancel recirculation timer if running
+          if (id(power_state).state == false) {
+            if (id(recirculation_timer).is_running()) {
+              id(recirculation_timer).stop();
+            }              
+            id(pwm_output).set_level(0);
+          
+          // If power is on, set PWM output according to current speed and mode
+          } else {
+
+            id(speed_duty) = id(speed1_duty).state + id(current_speed).state * (id(speed5_duty).state - id(speed1_duty).state) / 4;
+            if (id(recirculation_timer).is_running()) {
+              id(recirculation_timer).stop();
+            }      
+            if (id(current_mode).current_option() == "recirculation") {
+              id(recirculation_timer).execute();
+            } else {        
+              if (id(current_mode).current_option() == "inflow") {
+                id(pwm_output).set_level(id(speed_duty) / 100.0);
+              } else {
+                id(pwm_output).set_level(1.0 - id(speed_duty) / 100.0);
+              }            
+            }
+          }
+  
+  # Handle recirculation mode
+  - id: recirculation_timer
+    mode: single
+    then:
+      - while:
+          condition:
+            lambda: return id(power_state).state && id(current_mode).current_option() == "recirculation";
+          then:
+            - lambda: |-
+                id(pwm_output).set_level(id(speed_duty) / 100.0);
+                id(recirc_cycle) = 1;
+            - delay: !lambda 'return id(recirc_period).state * 1000;'
+            - lambda: |-
+                id(pwm_output).set_level(0);
+                id(recirc_cycle) = 0;
+            - delay: !lambda 'return id(recirc_break).state * 1000;'
+            - lambda: |-
+                id(pwm_output).set_level(1.0 - id(speed_duty) / 100.0);
+                id(recirc_cycle) = 2;
+            - delay: !lambda 'return id(recirc_period).state * 1000;'
+            - lambda: |-
+                id(pwm_output).set_level(0);
+                id(recirc_cycle) = 0;
+            - delay: !lambda 'return id(recirc_break).state * 1000;'
+
+  # Script to check fan failure status every 1 second
+  # If fan failure is detected, mark it as failure and turn off power
+  - id: check_fan_failure
+    mode: restart
+    then:
+      - lambda: |-
+          if (id(fan_failure_sensor).state < 3000 or id(fan_failure_sensor).state > 18000) {
+            auto call = id(fan_failure).make_call();
+            call.set_option("failure");
+            call.perform();
+            id(power_toggle).execute();
+          }
+      - delay: 1s
+      - script.execute: check_fan_failure

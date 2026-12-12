@@ -1,0 +1,67 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ESPHome: Validate",
+      "type": "shell",
+      "command": "${env:ESPHOME_BIN}/esphome",
+      "args": ["config", "${file}"],
+      "group": { "kind": "build", "isDefault": false },
+      "presentation": { "reveal": "always" }
+    },
+    {
+        "label": "ESPHome: Compile",
+        "type": "shell",
+        "command": "${env:ESPHOME_BIN}/esphome",
+        "args": ["compile", "${file}"],
+        "group": { "kind": "build", "isDefault": false },
+        "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "ESPHome: Upload",
+      "type": "shell",
+      "command": "${env:ESPHOME_BIN}/esphome",
+      "args": ["upload", "${file}"],
+      "group": { "kind": "build", "isDefault": false },
+      "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "ESPHome: Run",
+      "type": "shell",
+      "command": "${env:ESPHOME_BIN}/esphome",
+      "args": ["run", "${file}"],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always" }
+    },
+    {
+        "label": "ESPHome: Clean",
+        "type": "shell",
+        "command": "${env:ESPHOME_BIN}/esphome",
+        "args": ["clean", "${file}"],
+        "group": { "kind": "build", "isDefault": false },
+        "presentation": { "reveal": "always" }
+    },
+    {
+        "label": "ESPHome: Logs",
+        "type": "shell",
+        "command": "${env:ESPHOME_BIN}/esphome",
+        "args": ["logs", "${file}"],
+        "group": { "kind": "build", "isDefault": false },
+        "presentation": { "reveal": "always" }
+    },
+    {
+      "label": "New Terminal",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "-c",
+        "source \"${env:ESPHOME_BIN}/activate\" && exec bash -i"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "focus": true
+      }
+    }
+  ]
+}

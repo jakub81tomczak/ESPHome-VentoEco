@@ -1,0 +1,3 @@
+
+api:                  # API configuration, allows communication with Home Assistant and other devices.
+ reboot_timeout: 0s   # Never reboot if no API activity
