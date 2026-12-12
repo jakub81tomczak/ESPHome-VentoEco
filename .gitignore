@@ -3,3 +3,4 @@
 /.esphome/
 /secrets.yaml
 /packages/secrets.yaml
+/source/secrets.yaml

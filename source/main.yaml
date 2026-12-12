@@ -32,8 +32,12 @@ preferences:
 wifi:
   reboot_timeout: 10min
   # Skip mDNS (.local) resolution for OTA/logs; VLAN separation blocks mDNS. Use static IP directly so that OTA/logs works across VLANs.
-  use_address: 192.168.1.150
-
+  use_address: !secret ip_address
+  manual_ip:
+    static_ip: !secret ip_address
+    gateway: !secret ip_gateway
+    subnet: !secret ip_subnet
+    
 #
 # HARDWARE DEFINITION AND CONFIGURATION
 #
