@@ -12,6 +12,16 @@ globals:
   - id: recirc_cycle
     type: int
     initial_value: '1'
+  # Fan feedback is evaluated only while the motor is expected to run and the grace period has passed
+  - id: fan_expect_running
+    type: bool
+    initial_value: 'false'
+  - id: fan_grace_until
+    type: uint32_t
+    initial_value: '0'
+  - id: fan_fail_count
+    type: int
+    initial_value: '0'
 
 #
 # ELEMENTS EXPOSED TO HOME ASSISTANT
@@ -71,10 +81,10 @@ number:
     name: "Speed 1 duty cycle"
     icon: "mdi:square-wave"
     min_value: 55
-    max_value: 70
+    max_value: 65
     step: 1
     restore_value: true
-    initial_value: 60
+    initial_value: 55
     optimistic: true
     mode: box
     unit_of_measurement: "%"
@@ -85,11 +95,11 @@ number:
     id: speed5_duty
     name: "Speed 5 duty cycle"
     icon: "mdi:square-wave"
-    min_value: 80
-    max_value: 90
+    min_value: 76
+    max_value: 84
     step: 1
     restore_value: true
-    initial_value: 85
+    initial_value: 84
     optimistic: true
     mode: box
     unit_of_measurement: "%"
@@ -110,7 +120,7 @@ select:
     entity_category: config
     on_value:
       - script.execute: update_pwm
-  
+
   # Internal fan failure status
   - platform: template
     id: fan_failure
@@ -143,10 +153,9 @@ switch:
     on_turn_on:
       - script.execute: clear_fan_error
       - script.execute: update_pwm
-      - script.execute: check_fan_failure
     on_turn_off:
       - script.execute: update_pwm
-      - script.stop: check_fan_failure
+
 
 
 script:
@@ -232,10 +241,14 @@ script:
               id(recirculation_timer).stop();
             }              
             id(pwm_output).set_level(0);
+            id(fan_expect_running) = false;
           
           // If power is on, set PWM output according to current speed and mode
           } else {
 
+            id(fan_expect_running) = true;
+            id(fan_grace_until) = millis() + 10000;
+            id(fan_fail_count) = 0;
             id(speed_duty) = id(speed1_duty).state + id(current_speed).state * (id(speed5_duty).state - id(speed1_duty).state) / 4;
             if (id(recirculation_timer).is_running()) {
               id(recirculation_timer).stop();
@@ -262,31 +275,48 @@ script:
             - lambda: |-
                 id(pwm_output).set_level(id(speed_duty) / 100.0);
                 id(recirc_cycle) = 1;
+                id(fan_expect_running) = true;
+                id(fan_grace_until) = millis() + 10000;
+                id(fan_fail_count) = 0;
             - delay: !lambda 'return id(recirc_period).state * 1000;'
             - lambda: |-
+                id(fan_expect_running) = false;
                 id(pwm_output).set_level(0);
                 id(recirc_cycle) = 0;
             - delay: !lambda 'return id(recirc_break).state * 1000;'
             - lambda: |-
                 id(pwm_output).set_level(1.0 - id(speed_duty) / 100.0);
                 id(recirc_cycle) = 2;
+                id(fan_expect_running) = true;
+                id(fan_grace_until) = millis() + 10000;
+                id(fan_fail_count) = 0;
             - delay: !lambda 'return id(recirc_period).state * 1000;'
             - lambda: |-
+                id(fan_expect_running) = false;
                 id(pwm_output).set_level(0);
                 id(recirc_cycle) = 0;
             - delay: !lambda 'return id(recirc_break).state * 1000;'
 
-  # Script to check fan failure status every 1 second
-  # If fan failure is detected, mark it as failure and turn off power
-  - id: check_fan_failure
-    mode: restart
+# Check fan feedback every second; require several consecutive bad samples before reporting failure
+interval:
+  - interval: 1s
     then:
       - lambda: |-
-          if (id(fan_failure_sensor).state < 3000 or id(fan_failure_sensor).state > 18000) {
+          if (!id(power_state).state || !id(fan_expect_running) ||
+              (int32_t)(millis() - id(fan_grace_until)) < 0) {
+            id(fan_fail_count) = 0;
+            return;
+          }
+          float rpm = id(fan_failure_sensor).state;
+          if (std::isnan(rpm) || rpm < 3000 || rpm > 18000) {
+            id(fan_fail_count)++;
+          } else {
+            id(fan_fail_count) = 0;
+          }
+          if (id(fan_fail_count) >= 3) {
+            id(fan_fail_count) = 0;
             auto call = id(fan_failure).make_call();
             call.set_option("failure");
             call.perform();
             id(power_toggle).execute();
           }
-      - delay: 1s
-      - script.execute: check_fan_failure

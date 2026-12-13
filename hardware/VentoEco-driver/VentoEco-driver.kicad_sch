@@ -2615,12 +2615,6 @@
 		(uuid "1f01269a-3bb4-48cb-9feb-c8b028f5b40c")
 	)
 	(junction
-		(at 46.99 68.58)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "459d33cb-8009-48c1-a618-d374c2579232")
-	)
-	(junction
 		(at 80.01 68.58)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2657,6 +2651,12 @@
 		(uuid "b01e086a-b167-486d-903e-eaca7a72df9d")
 	)
 	(junction
+		(at 46.99 68.58)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b6c0ec94-034f-41b2-bc38-bcbbee810461")
+	)
+	(junction
 		(at 46.99 59.69)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2673,6 +2673,66 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "fb34f378-6a85-47df-8644-5e91995ad774")
+	)
+	(no_connect
+		(at 57.15 31.75)
+		(uuid "064f5290-abcd-4a77-a3cf-e694d301634f")
+	)
+	(no_connect
+		(at 143.51 95.25)
+		(uuid "0a1bb476-9dd4-4922-925c-b1626b313463")
+	)
+	(no_connect
+		(at 143.51 92.71)
+		(uuid "1c6ea10b-2606-4345-b6cc-99b36f8ed8c0")
+	)
+	(no_connect
+		(at 143.51 82.55)
+		(uuid "25543d99-4203-4230-8de7-77a4a568cba7")
+	)
+	(no_connect
+		(at 74.93 31.75)
+		(uuid "41994dd8-446e-4e08-a23b-1e5046d3dd39")
+	)
+	(no_connect
+		(at 173.99 72.39)
+		(uuid "5719077b-5895-4dd2-8e8c-78067d03d17c")
+	)
+	(no_connect
+		(at 173.99 69.85)
+		(uuid "5abe7962-352d-4dfe-a2f1-56fc5858f1c5")
+	)
+	(no_connect
+		(at 143.51 87.63)
+		(uuid "754f15f9-bef4-4ffc-acb9-9f5c9173cf71")
+	)
+	(no_connect
+		(at 74.93 34.29)
+		(uuid "7a8c086f-9b89-4269-b85f-b86afd6bc6c8")
+	)
+	(no_connect
+		(at 57.15 26.67)
+		(uuid "8111c7a6-54a8-4c99-a894-e5a6b7ca29c8")
+	)
+	(no_connect
+		(at 143.51 90.17)
+		(uuid "88327f98-79d3-407e-b051-1afc9c09e7e4")
+	)
+	(no_connect
+		(at 74.93 26.67)
+		(uuid "c23635cb-261f-4422-8540-1bef3e4c4c8f")
+	)
+	(no_connect
+		(at 143.51 85.09)
+		(uuid "c550eae7-cd6f-47e6-980a-c98e0350efc7")
+	)
+	(no_connect
+		(at 143.51 77.47)
+		(uuid "df865585-4a85-48ab-8624-352024f1df56")
+	)
+	(no_connect
+		(at 173.99 74.93)
+		(uuid "e277c15b-c27c-42fa-a8a0-3590a9d9315a")
 	)
 	(wire
 		(pts
@@ -2906,16 +2966,6 @@
 	)
 	(wire
 		(pts
-			(xy 46.99 68.58) (xy 46.99 77.47)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5970d006-8db5-4877-aa26-dc1941057e44")
-	)
-	(wire
-		(pts
 			(xy 128.27 72.39) (xy 128.27 63.5)
 		)
 		(stroke
@@ -2993,6 +3043,16 @@
 			(type default)
 		)
 		(uuid "7d68ad4b-3138-412a-a0d7-7dd959a77248")
+	)
+	(wire
+		(pts
+			(xy 46.99 68.58) (xy 46.99 77.47)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "84b7b3cf-8cc1-4e34-9098-e815b5474652")
 	)
 	(wire
 		(pts
@@ -7042,7 +7102,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "fdb1c678-9a0f-4b9d-93d4-a86908de2903")
-		(property "Reference" "Display"
+		(property "Reference" "Display1"
 			(at 102.87 138.4299 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7112,7 +7172,7 @@
 		(instances
 			(project "VentoEco-driver"
 				(path "/792ce30a-45ff-4f14-88f8-6b7732c76fa6"
-					(reference "Display")
+					(reference "Display1")
 					(unit 1)
 				)
 			)

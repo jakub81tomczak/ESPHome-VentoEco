@@ -9,11 +9,11 @@ packages:
   - !include { file: scripts.yaml }
 
 esphome:
-  name: reku-prototype
+  name: vento-eco-driver
   friendly_name: Blauberg vento-eco driver
   project:
     name: "jtomczak.vento-eco-driver"
-    version: "1.1.0"
+    version: "1.1.1"
   includes:
     - ../packages/wifi_strength_sensor.h
   on_boot:
