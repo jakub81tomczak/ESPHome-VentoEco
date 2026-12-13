@@ -2,7 +2,9 @@
 
 ESPHome firmware for controlling a Blauberg Vento Eco recuperator with an ESP8266 chip. The project exposes power, fan mode, fan speed, recirculation timing, and diagnostic status to Home Assistant, and also provides physical controls and an SSD1306 OLED display.
 
-> **Beta hardware status:** fan pulse-based failure detection was added in v1.1.0 and has not yet been fully tested on real hardware.
+**Current firmware version:** 1.1.1
+
+> **Hardware validation:** fan pulse-based failure detection was introduced in v1.1.0 beta and remains hardware-dependent. It can disable power after three consecutive invalid feedback samples, so validate the fan feedback signal and pulse threshold on the target installation.
 
 ## Features
 
@@ -16,10 +18,11 @@ ESPHome firmware for controlling a Blauberg Vento Eco recuperator with an ESP826
   - Configurable PWM duty boundaries
 - Physical mode and speed buttons
 - PWM fan-direction control
-- Motor pulse monitoring and automatic shutdown on detected fan failure
+- Motor pulse monitoring with startup grace periods and automatic shutdown after repeated invalid feedback
 - 128x64 I2C SSD1306 status display
 - Wi-Fi signal indicator and RSSI diagnostic
-- Persistent configuration for power, mode, speed, and timing values
+- Persistent configuration for fan mode, fan speed, recirculation timing, and PWM boundaries
+- Static IP networking through ESPHome secrets
 
 ## Repository layout
 
@@ -28,6 +31,7 @@ ESPHome firmware for controlling a Blauberg Vento Eco recuperator with an ESP826
 | `source/main.yaml` | Main ESPHome configuration, hardware pins, display, and firmware metadata |
 | `source/scripts.yaml` | Home Assistant entities and fan-control scripts |
 | `source/resources.yaml` | Display fonts |
+| `CHANGELOG.MD` | Release history and changes since v1.1.0 beta |
 | `packages/*.yaml` | Shared Wi-Fi, API, logging, I2C, OTA, and sensor packages |
 | `packages/wifi_strength_sensor.h` | OLED Wi-Fi signal icon renderer |
 | `fonts/` | Font files used by the OLED display |
@@ -59,6 +63,7 @@ The pulse meter on fan feedback pin is configured for 3000-18000 pulses per minu
 - A press of the speed button changes fan speed from 1 through 5, then wraps to 1.
 
 The physical controls are ignored while the recuperator is powered off.
+Mode and speed changes trigger the PWM update immediately.
 
 ### Home Assistant
 
@@ -76,7 +81,15 @@ The ESPHome native API exposes:
 
 ## Recirculation behavior
 
-At the configured fan speed, the firmware interpolates an inflow PWM duty cycle between the Speed 1 and Speed 5 duty settings. Outflow uses the complementary duty cycle (`1 - inflow duty`).
+At the configured fan speed, the firmware calculates an inflow PWM duty cycle from the configured Speed 1 and Speed 5 duty settings. Outflow uses the complementary duty cycle (`1 - inflow duty`).
+
+The code used by firmware 1.1.1 calculates:
+
+```text
+speed_duty = speed1_duty + fan_speed * (speed5_duty - speed1_duty) / 4
+```
+
+For example, the default values of 55% and 84% use a different result for each fan-speed setting, as produced by this formula.
 
 Recirculation alternates between:
 
@@ -86,6 +99,8 @@ Recirculation alternates between:
 4. Break-off for the configured break duration.
 
 Turning power off stops the recirculation timer and sets PWM to zero.
+
+Before and after changes to recirculation output, the fan-feedback logic starts a 10-second grace period. This allows the motor to spin up before feedback is evaluated. The firmware samples fan feedback every second and requires three consecutive invalid samples (outside 3000-18000 pulses per minute, or no numeric pulse value) before setting the internal status to `failure` and turning power off. Feedback is ignored while power is off or while the recirculation break phase has PWM set to zero.
 
 ## Setup
 
